@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>altulige wrapped</title>
+  <link rel="icon" href="https://unavatar.io/x/altulige">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1e1e1e;
+      --panel: #252526;
+      --line: #333;
+      --fg: #d4d4d4;
+      --dim: #858585;
+      --accent: #4fc1ff;
+      --post: #4ec9b0;
+      --comment: #c586c0;
+      --quote: #dcdcaa;
+      --thread: #ce9178;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+    }
+    a { color: inherit; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+    nav { display: flex; align-items: center; gap: .75rem; }
+    nav img { width: 36px; height: 36px; border-radius: 50%; }
+    nav .back { margin-left: auto; color: var(--accent); text-decoration: none; }
+    nav .back:hover { text-decoration: underline; }
+    .hero { text-align: center; padding: 3rem 0 2rem; }
+    .hero .big {
+      font-size: clamp(3.5rem, 14vw, 7rem);
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero .label { color: var(--dim); margin-top: .75rem; font-size: 1rem; }
+    .rainbow {
+      color: transparent;
+      background-image: linear-gradient(90deg, #ff4d4d, #ffb84d, #ffe94d, #4dff88, #4dd2ff, #8a4dff, #ff4dff, #ff4d4d);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: rainbow 4s linear infinite;
+    }
+    @keyframes rainbow { to { background-position: 200% center; } }
+    @media (prefers-reduced-motion: reduce) { .rainbow { animation: none; } }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: .6rem;
+    }
+    @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    .tile {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: .9rem 1rem;
+    }
+    .tile .n { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tile .k { color: var(--dim); font-size: .8rem; margin-top: .2rem; }
+    .tile .k b { color: var(--fg); font-weight: 400; }
+    .tile.post .n { color: var(--post); }
+    .tile.comment .n { color: var(--comment); }
+    .tile.quote .n { color: var(--quote); }
+    .tile.thread .n { color: var(--thread); }
+    section { margin-top: 2.5rem; }
+    h2 { font-size: 1rem; margin: 0 0 .25rem; }
+    .hint { color: var(--dim); font-size: .8rem; margin: 0 0 .9rem; }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2.5rem 2rem; }
+    .cols section { margin-top: 0; }
+
+    .rank { list-style: none; margin: 0; padding: 0; }
+    .rank a {
+      display: grid;
+      grid-template-columns: 1.6rem 9rem 1fr 3.5rem;
+      align-items: center;
+      gap: .5rem;
+      padding: .2rem .3rem;
+      border-radius: 4px;
+      text-decoration: none;
+    }
+    .rank a:hover { background: var(--panel); }
+    .rank .i { color: var(--dim); font-size: .75rem; text-align: right; }
+    .rank .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank .bar { height: 10px; background: #2d4f63; border-radius: 0 4px 4px 0; }
+    .rank a:hover .bar { background: var(--accent); }
+    .rank .v { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; font-size: .8rem; }
+
+    .heat { display: grid; grid-template-columns: 2.5rem repeat(24, 1fr); gap: 2px; }
+    .heat .day, .heat .hr { color: var(--dim); font-size: .7rem; }
+    .heat .day { align-self: center; }
+    .heat .hr { text-align: center; }
+    .heat .cell { aspect-ratio: 1; border-radius: 3px; min-width: 0; }
+
+    .months { display: flex; align-items: flex-end; gap: 2px; height: 160px; }
+    .months a {
+      flex: 1;
+      background: #2d4f63;
+      border-radius: 4px 4px 0 0;
+      min-height: 2px;
+    }
+    .months a:hover { background: var(--accent); }
+    .months-axis { display: flex; justify-content: space-between; color: var(--dim); font-size: .7rem; margin-top: .3rem; }
+
+    .emoji { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .emoji a {
+      text-decoration: none;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: .5rem .7rem;
+      text-align: center;
+    }
+    .emoji a:hover { border-color: var(--accent); }
+    .emoji .g { font-size: 1.8rem; line-height: 1.2; }
+    .emoji .c { color: var(--dim); font-size: .75rem; }
+
+    blockquote {
+      margin: 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: .9rem 1rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.5;
+      max-height: 22rem;
+      overflow: auto;
+    }
+    .quote-meta { color: var(--dim); font-size: .75rem; margin-top: .4rem; }
+    .quote-meta a { color: var(--accent); }
+
+    #tip {
+      position: fixed;
+      pointer-events: none;
+      background: #111;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: .35rem .55rem;
+      font-size: .75rem;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity .08s;
+      z-index: 10;
+    }
+    #tip b { font-weight: 700; }
+    .foot { color: var(--dim); font-size: .75rem; margin-top: 3rem; text-align: center; }
+    .err { color: #f48771; text-align: center; padding: 4rem 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <img src="https://unavatar.io/x/altulige" alt="">
+      <strong><a href="https://x.com/altulige" target="_blank" rel="noopener">@altulige</a> wrapped</strong>
+      <a class="back" href="./">← back to the archive</a>
+    </nav>
+    <main id="app"><p class="hint" style="text-align:center;padding:4rem 0">crunching numbers…</p></main>
+  </div>
+  <div id="tip" role="tooltip"></div>
+
+  <script type="module">
+    import { TYPES, monthLabel, dayLabel, fmtDate, esc, loadArchive } from './shared.js';
+
+    const STOP = new Set(`the a an and or but if of to in on at by for with from up down out over under is are was were be been being
+      am do does did doing have has had having i me my mine myself you your yours yourself he him his she her hers it its they them their
+      we us our this that these those what which who whom whose when where why how all any both each few more most other some such no nor
+      not only own same so than too very can will just should would could now then there here about into through during before after above
+      below again further once also as get got gonna im its dont cant didnt doesnt isnt wasnt youre thats theres ive ill id lol like yeah
+      one even still really much make know think want see go going because cause well way thing things say said let rn ok okay oh u ur
+      him lmao bro`.split(/\s+/));
+
+    const $ = (sel) => document.querySelector(sel);
+    const n = (x) => x.toLocaleString('en');
+    const searchUrl = (q) => `./?q=${encodeURIComponent(q)}`;
+
+    function topN(counts, k) {
+      return [...counts].sort((a, b) => b[1] - a[1]).slice(0, k);
+    }
+
+    function compute(posts) {
+      const byType = Object.fromEntries(TYPES.map((t) => [t, 0]));
+      const days = new Map();
+      const months = new Map();
+      const heat = Array.from({ length: 7 }, () => Array(24).fill(0));
+      const mentions = new Map();
+      const mentionCase = new Map();
+      const words = new Map();
+      const emoji = new Map();
+      let chars = 0;
+      let caps = 0;
+      let longest = { own: -1 };
+
+      for (const p of posts) {
+        byType[p.type]++;
+        days.set(p.day, (days.get(p.day) ?? 0) + 1);
+        months.set(p.month, (months.get(p.month) ?? 0) + 1);
+        heat[p.date.getDay()][p.date.getHours()]++;
+        chars += p.text.length;
+        const own = p.text.replace(/@\w+/g, '').trim().length;
+        if (own > longest.own) longest = { ...p, own };
+
+        const letters = p.text.replace(/@\w+|https?:\/\/\S+/g, '').replace(/[^a-zA-Z]/g, '');
+        if (letters.length >= 8 && letters === letters.toUpperCase()) caps++;
+
+        const seen = new Set();
+        for (const [, h] of p.text.matchAll(/@(\w{1,15})/g)) {
+          const key = h.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          mentions.set(key, (mentions.get(key) ?? 0) + 1);
+          if (!mentionCase.has(key)) mentionCase.set(key, h);
+        }
+
+        const clean = p.lower.replace(/https?:\/\/\S+|@\w+/g, ' ').replace(/[’']/g, '');
+        for (const w of clean.match(/[a-z]{3,}/g) ?? []) {
+          if (!STOP.has(w)) words.set(w, (words.get(w) ?? 0) + 1);
+        }
+        for (const e of p.text.match(/\p{Extended_Pictographic}/gu) ?? []) {
+          emoji.set(e, (emoji.get(e) ?? 0) + 1);
+        }
+      }
+
+      const sortedDays = [...days.keys()].sort();
+      let streak = { len: 0 };
+      let run = { start: sortedDays[0], len: 0, prev: null };
+      for (const d of sortedDays) {
+        const [y, m, dd] = d.split('-').map(Number);
+        const t = Date.UTC(y, m - 1, dd);
+        run = run.prev !== null && t - run.prev === 864e5 ? { ...run, len: run.len + 1, prev: t } : { start: d, len: 1, prev: t };
+        if (run.len > streak.len) streak = { start: run.start, end: d, len: run.len };
+      }
+
+      const asc = posts.map((p) => p.ts).sort((a, b) => a - b);
+      let burst = { count: 0 };
+      for (let i = 0, j = 0; j < asc.length; j++) {
+        while (asc[j] - asc[i] > 60) i++;
+        if (j - i + 1 > burst.count) burst = { count: j - i + 1, ts: asc[i] };
+      }
+
+      const first = posts.reduce((a, b) => (b.ts < a.ts ? b : a));
+      const last = posts.reduce((a, b) => (b.ts > a.ts ? b : a));
+      const span = Math.max(1, Math.round((last.ts - first.ts) / 86400));
+      const [busiestDay, busiestCount] = topN(days, 1)[0];
+
+      return {
+        total: posts.length, byType, chars, caps, longest, first, last, span,
+        activeDays: days.size, streak, burst, busiestDay, busiestCount,
+        months: [...months].sort((a, b) => a[0].localeCompare(b[0])),
+        heat,
+        mentions: topN(mentions, 15).map(([k, c]) => [mentionCase.get(k), c]),
+        words: topN(words, 15),
+        emoji: topN(emoji, 10),
+      };
+    }
+
+    function rankList(rows, fmt) {
+      const max = rows[0]?.[1] ?? 1;
+      return `<ol class="rank">${rows.map(([label, count], i) => `
+        <li><a href="${fmt.href(label)}" data-tip="<b>${esc(fmt.label(label))}</b>: ${n(count)} ${fmt.unit}">
+          <span class="i">${i + 1}</span>
+          <span class="name">${esc(fmt.label(label))}</span>
+          <span class="bar" style="width:${(count / max) * 100}%"></span>
+          <span class="v">${n(count)}</span>
+        </a></li>`).join('')}</ol>`;
+    }
+
+    function heatColor(v, max) {
+      if (!v) return '#2a2a2c';
+      const t = Math.sqrt(v / max);
+      return `color-mix(in oklab, #4fc1ff ${Math.round(15 + t * 85)}%, #1e2a33)`;
+    }
+
+    function render(s) {
+      const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+      const heatMax = Math.max(...s.heat.flat());
+      const monthMax = Math.max(...s.months.map(([, c]) => c));
+      const peakHour = s.heat.reduce((acc, row) => row.map((v, h) => v + acc[h]), Array(24).fill(0));
+      const topHour = peakHour.indexOf(Math.max(...peakHour));
+      const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+
+      $('#app').innerHTML = `
+        <div class="hero">
+          <div class="big rainbow" id="count">0</div>
+          <div class="label">things posted since ${esc(fmtDate(s.first.ts).split(',').slice(0, 2).join(','))}</div>
+        </div>
+
+        <div class="grid">
+          ${TYPES.map((t) => `<a class="tile ${t}" href="./?types=${t}" style="text-decoration:none">
+            <div class="n">${n(s.byType[t])}</div><div class="k">${t}s</div></a>`).join('')}
+        </div>
+
+        <section>
+          <div class="grid">
+            <div class="tile"><div class="n">${n(Math.round(s.total / s.span * 10) / 10)}</div><div class="k">posts per day on average</div></div>
+            <div class="tile"><div class="n">${n(s.streak.len)} days</div><div class="k">longest daily streak<br><b>${dayLabel(s.streak.start)} → ${dayLabel(s.streak.end)}</b></div></div>
+            <div class="tile"><div class="n">${n(s.busiestCount)}</div><div class="k">posts on the busiest day<br><b>${dayLabel(s.busiestDay)}</b></div></div>
+            <div class="tile"><div class="n">${n(s.burst.count)}</div><div class="k">posts inside a single minute<br><b>${fmtDate(s.burst.ts)}</b></div></div>
+            <div class="tile"><div class="n">${hourLabel(topHour)}</div><div class="k">most active hour</div></div>
+            <div class="tile"><div class="n">${Math.round(s.caps / s.total * 100)}%</div><div class="k">written in ALL CAPS<br><b>${n(s.caps)} posts</b></div></div>
+            <div class="tile"><div class="n">${n(s.activeDays)}</div><div class="k">days with at least one post<br><b>out of ${n(s.span)}</b></div></div>
+            <div class="tile"><div class="n">${n(s.chars)}</div><div class="k">characters typed</div></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>when he posts</h2>
+          <p class="hint">posts by weekday and hour, in your time zone. darker = quieter.</p>
+          <div class="heat" role="img" aria-label="Posts by weekday and hour; busiest hour is ${hourLabel(topHour)}">
+            <span></span>${Array.from({ length: 24 }, (_, h) => `<span class="hr">${h % 3 === 0 ? hourLabel(h) : ''}</span>`).join('')}
+            ${s.heat.map((row, d) => `<span class="day">${DAYS[d]}</span>${row.map((v, h) =>
+              `<span class="cell" style="background:${heatColor(v, heatMax)}" data-tip="<b>${DAYS[d]} ${hourLabel(h)}</b>: ${n(v)} posts"></span>`).join('')}`).join('')}
+          </div>
+        </section>
+
+        <section>
+          <h2>posts per month</h2>
+          <p class="hint">click a month to read it.</p>
+          <div class="months">
+            ${s.months.map(([m, c]) => `<a href="./?month=${m}" style="height:${(c / monthMax) * 100}%"
+              data-tip="<b>${monthLabel(m)}</b>: ${n(c)} posts" aria-label="${monthLabel(m)}: ${n(c)} posts"></a>`).join('')}
+          </div>
+          <div class="months-axis"><span>${monthLabel(s.months[0][0])}</span><span>${monthLabel(s.months.at(-1)[0])}</span></div>
+        </section>
+
+        <section class="cols">
+          <section>
+            <h2>who he talks to</h2>
+            <p class="hint">most @mentioned accounts. click to see every post.</p>
+            ${rankList(s.mentions, { href: (h) => searchUrl('@' + h), label: (h) => '@' + h, unit: 'posts' })}
+          </section>
+          <section>
+            <h2>favourite words</h2>
+            <p class="hint">most used words, filler removed.</p>
+            ${rankList(s.words, { href: (w) => searchUrl(w), label: (w) => w, unit: 'times' })}
+          </section>
+        </section>
+
+        <section>
+          <h2>emoji of choice</h2>
+          <p class="hint">click one to find it.</p>
+          <div class="emoji">
+            ${s.emoji.map(([e, c]) => `<a href="${searchUrl(e)}"><div class="g">${e}</div><div class="c">${n(c)}</div></a>`).join('')}
+          </div>
+        </section>
+
+        <section>
+          <h2>longest post ever</h2>
+          <p class="hint">${n(s.longest.own)} characters, not counting @mentions.</p>
+          <blockquote>${esc(s.longest.text)}</blockquote>
+          <div class="quote-meta">${s.longest.type}, ${fmtDate(s.longest.ts)} · <a href="${esc(s.longest.url)}" target="_blank" rel="noopener">view on x ↗</a></div>
+        </section>
+
+        <section>
+          <h2>where it all started</h2>
+          <p class="hint">the very first post in the archive.</p>
+          <blockquote>${esc(s.first.text) || '<i>(media only)</i>'}</blockquote>
+          <div class="quote-meta">${fmtDate(s.first.ts)} · <a href="${esc(s.first.url)}" target="_blank" rel="noopener">view on x ↗</a></div>
+        </section>
+
+        <p class="foot">stats from ${n(s.total)} archived posts · last one ${fmtDate(s.last.ts)}</p>
+      `;
+      countUp($('#count'), s.total);
+    }
+
+    function countUp(el, target) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.textContent = n(target);
+        return;
+      }
+      const start = performance.now();
+      const dur = 1400;
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / dur);
+        el.textContent = n(Math.round(target * (1 - Math.pow(1 - t, 3))));
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    const tip = $('#tip');
+    document.addEventListener('pointermove', (e) => {
+      const el = e.target.closest('[data-tip]');
+      if (!el) { tip.style.opacity = 0; return; }
+      tip.innerHTML = el.dataset.tip;
+      const x = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8);
+      tip.style.left = `${x}px`;
+      tip.style.top = `${e.clientY + 14}px`;
+      tip.style.opacity = 1;
+    });
+
+    loadArchive()
+      .then(({ posts }) => render(compute(posts)))
+      .catch((err) => { $('#app').innerHTML = `<p class="err">failed to load posts: ${esc(err.message)}</p>`; });
+  </script>
+</body>
+</html>

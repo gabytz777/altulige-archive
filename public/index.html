@@ -48,6 +48,7 @@
     .title h1 { font-size: 1.1rem; margin: 0; }
     .title a { color: inherit; }
     .title .sub { color: var(--dim); font-size: .8rem; }
+    .title .nav { margin-left: auto; color: var(--accent); font-size: .85rem; }
     input, select, button {
       font: inherit;
       color: var(--fg);
@@ -137,6 +138,7 @@
           <h1><a href="https://x.com/altulige" target="_blank" rel="noopener">@altulige</a> archive</h1>
           <div class="sub" id="sub">loading…</div>
         </div>
+        <a class="nav" href="stats.html">stats →</a>
       </div>
       <input id="q" type="search" placeholder="search… (words, &quot;exact phrase&quot;, @user, -exclude)" autocomplete="off" autofocus>
       <div class="row" id="types"></div>
@@ -167,22 +169,11 @@
     <div id="more"></div>
   </main>
 
-  <script>
-    const TYPES = ['post', 'comment', 'quote', 'thread'];
+  <script type="module">
+    import { TYPES, monthLabel, fmtDate, esc, loadArchive } from './shared.js';
+
     const PAGE = 60;
     const $ = (id) => document.getElementById(id);
-    const monthKey = (ts) => {
-      const d = new Date(ts * 1000);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    };
-    const monthLabel = (key) => {
-      const [y, m] = key.split('-').map(Number);
-      return new Date(y, m - 1).toLocaleString('en', { month: 'short', year: 'numeric' });
-    };
-    const fmtDate = (ts) => new Date(ts * 1000).toLocaleString('en', {
-      year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
-    });
-    const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
     let posts = [];
     let results = [];
@@ -376,10 +367,9 @@
       if (entries[0].isIntersecting) renderMore();
     }, { rootMargin: '800px' }).observe($('more'));
 
-    fetch('posts.json')
-      .then((r) => r.json())
+    loadArchive()
       .then((data) => {
-        posts = data.posts.map((p) => ({ ...p, lower: p.text.toLowerCase(), month: monthKey(p.ts) }));
+        posts = data.posts;
         months = [...new Set(posts.map((p) => p.month))].sort().reverse();
         $('month').insertAdjacentHTML('beforeend',
           months.map((m) => `<option value="${m}">${monthLabel(m)}</option>`).join(''));
