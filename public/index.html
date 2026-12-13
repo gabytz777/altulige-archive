@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>altulige archive</title>
+  <link rel="icon" href="https://unavatar.io/x/altulige">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1e1e1e;
+      --panel: #252526;
+      --line: #333;
+      --fg: #d4d4d4;
+      --dim: #858585;
+      --accent: #4fc1ff;
+      --post: #4ec9b0;
+      --comment: #c586c0;
+      --quote: #dcdcaa;
+      --thread: #ce9178;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      padding: 1rem;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      margin-bottom: .75rem;
+    }
+    .title img { width: 36px; height: 36px; border-radius: 50%; }
+    .title h1 { font-size: 1.1rem; margin: 0; }
+    .title a { color: inherit; }
+    .title .sub { color: var(--dim); font-size: .8rem; }
+    input, select, button {
+      font: inherit;
+      color: var(--fg);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: .45rem .6rem;
+    }
+    input:focus, select:focus, button:focus-visible { outline: 1px solid var(--accent); }
+    button { cursor: pointer; }
+    #q { width: 100%; font-size: 1rem; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-top: .5rem;
+      align-items: center;
+    }
+    .chip {
+      border-radius: 999px;
+      padding: .3rem .7rem;
+      opacity: .45;
+    }
+    .chip[aria-pressed="true"] { opacity: 1; border-color: currentColor; }
+    .chip.post { color: var(--post); }
+    .chip.comment { color: var(--comment); }
+    .chip.quote { color: var(--quote); }
+    .chip.thread { color: var(--thread); }
+    .chip .n { color: var(--dim); font-size: .8em; }
+    .status { color: var(--dim); font-size: .8rem; margin-top: .5rem; }
+    .status button { padding: .1rem .5rem; font-size: .8rem; }
+    #hist {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 40px;
+      margin-top: .6rem;
+    }
+    #hist button {
+      flex: 1;
+      padding: 0;
+      border: 0;
+      border-radius: 2px 2px 0 0;
+      background: #3a3d41;
+      min-height: 2px;
+    }
+    #hist button:hover { background: #6a6d71; }
+    #hist button.on { background: var(--accent); }
+    main { padding: 1rem; }
+    article {
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--c, var(--line));
+      border-radius: 6px;
+      padding: .75rem .9rem;
+      margin-bottom: .6rem;
+      background: var(--panel);
+    }
+    article.post { --c: var(--post); }
+    article.comment { --c: var(--comment); }
+    article.quote { --c: var(--quote); }
+    article.thread { --c: var(--thread); }
+    .meta {
+      display: flex;
+      gap: .6rem;
+      color: var(--dim);
+      font-size: .75rem;
+      margin-bottom: .4rem;
+    }
+    .meta .type { color: var(--c); font-weight: 700; text-transform: uppercase; }
+    .meta a { color: var(--dim); margin-left: auto; }
+    .meta a:hover { color: var(--accent); }
+    .text { white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+    .text a { color: var(--accent); text-decoration: none; }
+    .text a:hover { text-decoration: underline; }
+    .media { color: var(--dim); font-size: .75rem; margin-top: .4rem; }
+    mark { background: #613214; color: inherit; border-radius: 2px; }
+    .empty { color: var(--dim); text-align: center; padding: 3rem 0; }
+    #more { height: 1px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <img src="https://unavatar.io/x/altulige" alt="">
+        <div>
+          <h1><a href="https://x.com/altulige" target="_blank" rel="noopener">@altulige</a> archive</h1>
+          <div class="sub" id="sub">loading…</div>
+        </div>
+      </div>
+      <input id="q" type="search" placeholder="search… (words, &quot;exact phrase&quot;, @user, -exclude)" autocomplete="off" autofocus>
+      <div class="row" id="types"></div>
+      <div class="row">
+        <select id="month" aria-label="Month"><option value="">all months</option></select>
+        <select id="media" aria-label="Media">
+          <option value="">any media</option>
+          <option value="images">has images</option>
+          <option value="videos">has videos</option>
+          <option value="gifs">has GIFs</option>
+          <option value="any">has media</option>
+          <option value="none">text only</option>
+        </select>
+        <select id="sort" aria-label="Sort">
+          <option value="new">newest first</option>
+          <option value="old">oldest first</option>
+          <option value="long">longest first</option>
+          <option value="random">random</option>
+        </select>
+        <button id="reset" type="button">reset</button>
+      </div>
+      <div id="hist" aria-label="Posts per month"></div>
+      <div class="status" id="status"></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="list"></div>
+    <div id="more"></div>
+  </main>
+
+  <script>
+    const TYPES = ['post', 'comment', 'quote', 'thread'];
+    const PAGE = 60;
+    const $ = (id) => document.getElementById(id);
+    const monthKey = (ts) => {
+      const d = new Date(ts * 1000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
+    const monthLabel = (key) => {
+      const [y, m] = key.split('-').map(Number);
+      return new Date(y, m - 1).toLocaleString('en', { month: 'short', year: 'numeric' });
+    };
+    const fmtDate = (ts) => new Date(ts * 1000).toLocaleString('en', {
+      year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+    const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    let posts = [];
+    let results = [];
+    let shown = 0;
+    let terms = [];
+    const state = { q: '', types: new Set(TYPES), month: '', media: '', sort: 'new' };
+
+    function parseQuery(q) {
+      const include = [];
+      const exclude = [];
+      for (const [, phrase, word] of q.toLowerCase().matchAll(/"([^"]+)"|(\S+)/g)) {
+        const t = phrase ?? word;
+        if (!phrase && t.startsWith('-') && t.length > 1) exclude.push(t.slice(1));
+        else include.push(t);
+      }
+      return { include, exclude };
+    }
+
+    function matchesMedia(p) {
+      switch (state.media) {
+        case 'images': return p.images > 0;
+        case 'videos': return p.videos > 0;
+        case 'gifs': return p.gifs > 0;
+        case 'any': return p.images + p.videos + p.gifs > 0;
+        case 'none': return p.images + p.videos + p.gifs === 0;
+        default: return true;
+      }
+    }
+
+    function filtered({ ignoreMonth = false } = {}) {
+      const { include, exclude } = parseQuery(state.q);
+      return posts.filter((p) =>
+        state.types.has(p.type) &&
+        (ignoreMonth || !state.month || p.month === state.month) &&
+        matchesMedia(p) &&
+        include.every((t) => p.lower.includes(t)) &&
+        !exclude.some((t) => p.lower.includes(t))
+      );
+    }
+
+    function highlight(text) {
+      let html = esc(text);
+      html = html.replace(/(https?:\/\/[^\s<]+)|(^|[^\w])@(\w{1,15})/g, (m, url, pre, user) =>
+        url
+          ? `<a href="${url}" target="_blank" rel="noopener">${url}</a>`
+          : `${pre}<a href="https://x.com/${user}" target="_blank" rel="noopener">@${user}</a>`
+      );
+      if (!terms.length) return html;
+      const re = new RegExp('(' + terms.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+      return html.replace(/(<[^>]+>)|([^<]+)/g, (m, tag, txt) => tag ?? txt.replace(re, '<mark>$1</mark>'));
+    }
+
+    function card(p) {
+      const media = [
+        p.images && `${p.images} image${p.images > 1 ? 's' : ''}`,
+        p.videos && `${p.videos} video${p.videos > 1 ? 's' : ''}`,
+        p.gifs && `${p.gifs} GIF${p.gifs > 1 ? 's' : ''}`,
+      ].filter(Boolean).join(', ');
+      return `<article class="${p.type}">
+        <div class="meta">
+          <span class="type">${p.type}</span>
+          <span>${fmtDate(p.ts)}</span>
+          <a href="${esc(p.url)}" target="_blank" rel="noopener">view on x ↗</a>
+        </div>
+        ${p.text ? `<div class="text">${highlight(p.text)}</div>` : ''}
+        ${media ? `<div class="media">[${media}]</div>` : ''}
+      </article>`;
+    }
+
+    function renderMore() {
+      if (shown >= results.length) return;
+      const next = results.slice(shown, shown + PAGE);
+      $('list').insertAdjacentHTML('beforeend', next.map(card).join(''));
+      shown += next.length;
+    }
+
+    function renderHist() {
+      const counts = new Map(months.map((m) => [m, 0]));
+      for (const p of filtered({ ignoreMonth: true })) counts.set(p.month, counts.get(p.month) + 1);
+      const max = Math.max(1, ...counts.values());
+      $('hist').innerHTML = months.slice().reverse().map((m) => {
+        const n = counts.get(m);
+        return `<button type="button" data-month="${m}" class="${m === state.month ? 'on' : ''}"
+          style="height:${Math.max(4, (n / max) * 100)}%" title="${monthLabel(m)}: ${n}"></button>`;
+      }).join('');
+    }
+
+    function renderTypes() {
+      const base = (() => {
+        const saved = state.types;
+        state.types = new Set(TYPES);
+        const r = filtered();
+        state.types = saved;
+        return r;
+      })();
+      $('types').innerHTML = TYPES.map((t) => {
+        const n = base.filter((p) => p.type === t).length;
+        return `<button type="button" class="chip ${t}" data-type="${t}" aria-pressed="${state.types.has(t)}">
+          ${t}s <span class="n">${n}</span></button>`;
+      }).join('');
+    }
+
+    function sortResults() {
+      const by = {
+        new: (a, b) => b.ts - a.ts,
+        old: (a, b) => a.ts - b.ts,
+        long: (a, b) => b.text.length - a.text.length,
+      }[state.sort];
+      if (by) return results.sort(by);
+      for (let i = results.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [results[i], results[j]] = [results[j], results[i]];
+      }
+    }
+
+    function saveUrl() {
+      const p = new URLSearchParams();
+      if (state.q) p.set('q', state.q);
+      if (state.types.size !== TYPES.length) p.set('types', [...state.types].join(','));
+      if (state.month) p.set('month', state.month);
+      if (state.media) p.set('media', state.media);
+      if (state.sort !== 'new') p.set('sort', state.sort);
+      const qs = p.toString();
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+    }
+
+    function loadUrl() {
+      const p = new URLSearchParams(location.search);
+      state.q = p.get('q') ?? '';
+      const types = p.get('types')?.split(',').filter((t) => TYPES.includes(t));
+      state.types = new Set(types?.length ? types : TYPES);
+      state.month = months.includes(p.get('month')) ? p.get('month') : '';
+      state.media = p.get('media') ?? '';
+      state.sort = p.get('sort') ?? 'new';
+      $('q').value = state.q;
+      $('month').value = state.month;
+      $('media').value = state.media;
+      $('sort').value = state.sort;
+    }
+
+    function update() {
+      terms = parseQuery(state.q).include;
+      results = filtered();
+      sortResults();
+      shown = 0;
+      $('list').innerHTML = results.length ? '' : '<div class="empty">nothing found</div>';
+      renderMore();
+      renderTypes();
+      renderHist();
+      $('status').innerHTML = `${results.length.toLocaleString()} of ${posts.length.toLocaleString()} entries` +
+        (state.month ? ` in ${monthLabel(state.month)} <button type="button" id="clear-month">× month</button>` : '');
+      saveUrl();
+    }
+
+    let months = [];
+    let debounce;
+    $('q').addEventListener('input', (e) => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => { state.q = e.target.value.trim(); update(); }, 120);
+    });
+    $('types').addEventListener('click', (e) => {
+      const t = e.target.closest('[data-type]')?.dataset.type;
+      if (!t) return;
+      if (e.shiftKey || e.altKey) state.types = new Set([t]);
+      else if (state.types.has(t)) state.types.delete(t);
+      else state.types.add(t);
+      update();
+    });
+    $('hist').addEventListener('click', (e) => {
+      const m = e.target.closest('[data-month]')?.dataset.month;
+      if (!m) return;
+      state.month = state.month === m ? '' : m;
+      $('month').value = state.month;
+      update();
+    });
+    $('status').addEventListener('click', (e) => {
+      if (e.target.id !== 'clear-month') return;
+      state.month = '';
+      $('month').value = '';
+      update();
+    });
+    $('month').addEventListener('change', (e) => { state.month = e.target.value; update(); });
+    $('media').addEventListener('change', (e) => { state.media = e.target.value; update(); });
+    $('sort').addEventListener('change', (e) => { state.sort = e.target.value; update(); });
+    $('reset').addEventListener('click', () => {
+      history.replaceState(null, '', location.pathname);
+      loadUrl();
+      update();
+    });
+    new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) renderMore();
+    }, { rootMargin: '800px' }).observe($('more'));
+
+    fetch('posts.json')
+      .then((r) => r.json())
+      .then((data) => {
+        posts = data.posts.map((p) => ({ ...p, lower: p.text.toLowerCase(), month: monthKey(p.ts) }));
+        months = [...new Set(posts.map((p) => p.month))].sort().reverse();
+        $('month').insertAdjacentHTML('beforeend',
+          months.map((m) => `<option value="${m}">${monthLabel(m)}</option>`).join(''));
+        $('sub').textContent = `${posts.length.toLocaleString()} posts, replies, quotes & threads since ${data.account.joined}`;
+        loadUrl();
+        update();
+      })
+      .catch((err) => { $('sub').textContent = `failed to load posts: ${err.message}`; });
+  </script>
+</body>
+</html>
